@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>QuickBill POS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.30.0/dist/tabler-icons.min.css"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{
+  --green:#10B981;--green-d:#059669;--green-l:#D1FAE5;--green-xl:#ECFDF5;
+  --blue:#3B82F6;--blue-l:#EFF6FF;--violet:#7C3AED;--violet-l:#EDE9FE;
+  --amber:#F59E0B;--amber-l:#FFFBEB;--red:#EF4444;--red-l:#FEF2F2;
+  --bg:#F1F5F9;--surface:#fff;--surface2:#F8FAFC;
+  --border:#E2E8F0;--border2:#CBD5E1;
+  --text:#0F172A;--text2:#475569;--text3:#94A3B8;
+  --sh:0 1px 3px rgba(0,0,0,.08);--sh-md:0 4px 12px rgba(0,0,0,.1);--sh-lg:0 20px 40px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+button{font-family:inherit;cursor:pointer}input,select{font-family:inherit}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:4px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+@keyframes scanBeam{0%,100%{top:18%}50%{top:76%}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes toastIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes toastOut{from{transform:translateX(0);opacity:1}to{transform:translateX(120%);opacity:0}}
+@keyframes itemIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+
+/* LAYOUT */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:228px;background:linear-gradient(160deg,#0F172A,#1a2744);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:200;box-shadow:4px 0 20px rgba(0,0,0,.2)}
+.main{margin-left:228px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* SIDEBAR */
+.sb-brand{padding:20px 16px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.sb-logorow{display:flex;align-items:center;gap:10px}
+.sb-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#10B981,#0EA5E9);display:flex;align-items:center;justify-content:center;color:#fff;font-size:19px;box-shadow:0 4px 12px rgba(16,185,129,.4);flex-shrink:0}
+.sb-title{color:#fff;font-size:15px;font-weight:700;letter-spacing:-.3px}
+.sb-sub{color:rgba(255,255,255,.3);font-size:10px}
+.sb-shopname{color:rgba(255,255,255,.4);font-size:11px;margin-top:10px}
+.sb-shopname strong{color:rgba(255,255,255,.8);font-size:12px;display:block;margin-top:2px;font-weight:500}
+.sb-nav{display:flex;flex-direction:column;padding:12px 10px;gap:2px;flex:1}
+.navbtn{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:9px;color:rgba(255,255,255,.45);font-size:13px;font-weight:500;border:none;background:transparent;width:100%;text-align:left;cursor:pointer;transition:all .18s}
+.navbtn i{font-size:17px;flex-shrink:0}
+.navbtn:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.8)}
+.navbtn.active{background:rgba(16,185,129,.14);color:#6EE7B7;border:1px solid rgba(16,185,129,.22)}
+.sb-foot{padding:12px 14px;border-top:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:9px}
+.sb-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#10B981,#0EA5E9);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0}
+.sb-foot span{color:rgba(255,255,255,.4);font-size:10px}
+.sb-foot strong{color:rgba(255,255,255,.75);font-size:12px;display:block}
+
+/* TOPBAR */
+.topbar{background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 22px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.tb-left{display:flex;align-items:center;gap:10px}
+.tb-left h2{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.tb-right{display:flex;align-items:center;gap:8px}
+.tb-clock{font-size:12px;color:var(--text3);font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.pill-g{background:var(--green-l);color:var(--green-d)}
+.pill-b{background:var(--blue-l);color:#1D4ED8}
+.icoBtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--text2);cursor:pointer;transition:all .15s;font-size:17px}
+.icoBtn:hover{background:var(--surface2);transform:translateY(-1px)}
+
+/* PAGE */
+.page{padding:20px 22px;display:none;flex-direction:column;gap:18px;animation:fadeUp .28s ease}
+.page.active{display:flex}
+@media(max-width:640px){.page{padding:12px;gap:12px}}
+
+/* CARD */
+.card{background:var(--surface);border-radius:14px;border:1px solid var(--border);box-shadow:var(--sh);overflow:hidden}
+.card-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:linear-gradient(to right,#fff,var(--surface2))}
+.card-hd h3{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+.card-hd h3 i{font-size:15px;color:var(--green)}
+.card-bd{padding:16px 18px}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:880px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--surface);border-radius:14px;border:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh);transition:all .2s;animation:fadeUp .3s ease backwards}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--sh-md)}
+.stat-ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px}
+.stat-val{font-size:22px;font-weight:800;letter-spacing:-.5px}
+.stat-lbl{font-size:11px;color:var(--text2);font-weight:500}
+.sg .stat-ico{background:var(--green-l);color:var(--green-d)}
+.sb .stat-ico{background:var(--blue-l);color:var(--blue)}
+.sa .stat-ico{background:var(--amber-l);color:var(--amber)}
+.sr .stat-ico{background:var(--red-l);color:var(--red)}
+.sv .stat-ico{background:var(--violet-l);color:var(--violet)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;border:1.5px solid transparent;cursor:pointer;transition:all .17s;white-space:nowrap}
+.btn i{font-size:15px}
+.btn:active{transform:scale(.97)}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green);box-shadow:0 3px 10px rgba(16,185,129,.3)}
+.btn-green:hover{background:var(--green-d);box-shadow:0 5px 14px rgba(16,185,129,.4);transform:translateY(-1px)}
+.btn-ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
+.btn-ghost:hover{background:var(--surface2)}
+.btn-red{background:var(--red-l);color:var(--red);border-color:#FECACA}
+.btn-red:hover{background:#FEE2E2}
+.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 3px 10px rgba(59,130,246,.3)}
+.btn-blue:hover{background:#2563EB;transform:translateY(-1px)}
+.btn-violet{background:var(--violet);color:#fff;border-color:var(--violet);box-shadow:0 3px 10px rgba(124,58,237,.3)}
+.btn-violet:hover{background:#6D28D9;transform:translateY(-1px)}
+.btn-wa{background:#25D366;color:#fff;border-color:#25D366}
+.btn-wa:hover{background:#1da851}
+.btn-sm{padding:6px 11px;font-size:12px}
+.btn-sm i{font-size:13px}
+.btn-xs{padding:4px 9px;font-size:11px;border-radius:7px}
+.btn-xs i{font-size:12px}
+.btn-ico{padding:6px;border-radius:8px}
+
+/* FORMS */
+.fg{display:flex;flex-direction:column;gap:4px}
+.fl{font-size:12px;font-weight:600;color:var(--text2)}
+.fi{padding:8px 12px;border-radius:9px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;outline:none;transition:border .17s,box-shadow .17s;width:100%}
+.fi:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+.fi-sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24'%3E%3Cpath fill='%2394A3B8' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+@media(max-width:480px){.frow{grid-template-columns:1fr}}
+.sw{position:relative}
+.sw i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:15px;pointer-events:none}
+.sw .fi{padding-left:34px}
+
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:var(--surface2);border-bottom:2px solid var(--border)}
+th{padding:9px 13px;text-align:left;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+td{padding:10px 13px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:var(--surface2)}
+
+/* CHIPS */
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.c-grocery{background:#FEF3C7;color:#92400E}
+.c-beverage{background:#DBEAFE;color:#1E40AF}
+.c-fresh{background:#D1FAE5;color:#065F46}
+.c-snacks{background:#FCE7F3;color:#9D174D}
+.c-household{background:#EDE9FE;color:#5B21B6}
+.c-personal{background:#FEE2E2;color:#991B1B}
+.c-other{background:#F1F5F9;color:#475569}
+
+/* SCANNER */
+.cam-box{background:#090e1a;border-radius:12px;overflow:hidden;position:relative;width:100%;aspect-ratio:16/9;min-height:200px;max-height:260px}
+.cam-box video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
+.cam-box canvas{display:none}
+.cam-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.cam-placeholder i{font-size:42px;color:rgba(255,255,255,.15)}
+.cam-placeholder p{color:rgba(255,255,255,.3);font-size:12px;text-align:center;line-height:1.5}
+.cam-overlay{position:absolute;inset:0;display:none;pointer-events:none}
+.cam-frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:60%;aspect-ratio:2.2/1}
+.cam-c{position:absolute;width:20px;height:20px;border-color:#10B981;border-style:solid}
+.cam-c.tl{top:0;left:0;border-width:3px 0 0 3px;border-radius:4px 0 0 0}
+.cam-c.tr{top:0;right:0;border-width:3px 3px 0 0;border-radius:0 4px 0 0}
+.cam-c.bl{bottom:0;left:0;border-width:0 0 3px 3px;border-radius:0 0 0 4px}
+.cam-c.br{bottom:0;right:0;border-width:0 3px 3px 0;border-radius:0 0 4px 0}
+.cam-beam{position:absolute;left:5%;right:5%;height:2px;background:linear-gradient(90deg,transparent,#10B981,transparent);box-shadow:0 0 8px #10B981;animation:scanBeam 2s ease-in-out infinite;border-radius:2px}
+.cam-lbl{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:rgba(255,255,255,.85);font-size:11px;padding:4px 12px;border-radius:20px;backdrop-filter:blur(6px);white-space:nowrap;display:flex;align-items:center;gap:5px;border:1px solid rgba(255,255,255,.1)}
+.recdot{width:6px;height:6px;background:#ef4444;border-radius:50%;animation:pulse 1.2s infinite}
+
+/* AI CARD */
+.ai-card{background:linear-gradient(135deg,#ECFDF5,#EFF6FF);border:1.5px solid #A7F3D0;border-radius:13px;padding:15px;display:none;animation:popIn .25s ease}
+.ai-card.show{display:block}
+.ai-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ai-badge{display:flex;align-items:center;gap:4px;background:var(--green-l);color:var(--green-d);font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
+.ai-name{font-size:15px;font-weight:700;margin-bottom:2px}
+.ai-sub{font-size:11px;color:var(--text2);margin-bottom:8px}
+.ai-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.ai-chip{padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;background:rgba(16,185,129,.12);color:var(--green-d)}
+
+/* SEARCH RESULTS */
+.sr-box{display:none;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto;animation:fadeUp .2s ease}
+.sr-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);cursor:pointer;background:var(--surface);transition:all .14s}
+.sr-item:hover{background:var(--green-xl);border-color:var(--green);transform:translateX(3px)}
+.sr-emoji{width:34px;height:34px;background:var(--surface2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;border:1px solid var(--border);flex-shrink:0}
+.sr-name{font-size:13px;font-weight:600}
+.sr-meta{font-size:11px;color:var(--text3);margin-top:1px}
+.sr-price{font-size:13px;font-weight:800;color:var(--green);white-space:nowrap}
+
+/* CART */
+.cart-empty{padding:36px 20px;text-align:center;color:var(--text3)}
+.cart-empty i{font-size:40px;display:block;margin-bottom:8px;opacity:.3}
+.cart-empty p{font-size:13px;font-weight:500}
+.cart-empty small{font-size:11px;opacity:.7}
+.cart-list{display:flex;flex-direction:column}
+.ci{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);animation:itemIn .2s ease backwards}
+.ci:last-child{border-bottom:none}
+.ci-em{width:38px;height:38px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.ci-info{flex:1;min-width:0}
+.ci-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-pr{font-size:11px;color:var(--text3);margin-top:1px}
+.qc{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.qbtn{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text);line-height:1;transition:all .14s;font-weight:700}
+.qbtn:hover{border-color:var(--green);color:var(--green);background:var(--green-xl)}
+.qn{font-size:13px;font-weight:700;min-width:20px;text-align:center}
+.ci-tot{font-size:13px;font-weight:700;color:var(--green);white-space:nowrap;min-width:58px;text-align:right}
+.ci-del{background:none;border:none;cursor:pointer;color:var(--text3);padding:4px;border-radius:6px;transition:all .14s;font-size:14px;display:flex;align-items:center}
+.ci-del:hover{color:var(--red);background:var(--red-l)}
+
+/* BILL PANEL */
+.bill-panel{background:linear-gradient(145deg,#0F172A,#1a2e50,#0f2218);border-radius:18px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.05)}
+.bp-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+.bp-lbl{font-size:12px;color:rgba(255,255,255,.4);font-weight:500}
+.bp-val{font-size:12px;color:rgba(255,255,255,.5);font-weight:500}
+.bp-disc-val{color:#86EFAC !important}
+.bp-gst-val{color:#67E8F9 !important}
+.bp-div{border:none;border-top:1px solid rgba(255,255,255,.08);margin:10px 0}
+.bp-grand{display:flex;justify-content:space-between;align-items:flex-end}
+.bp-grand-lbl{font-size:12px;color:rgba(255,255,255,.4);font-weight:500;margin-bottom:2px}
+.bp-grand-items{font-size:10px;color:rgba(255,255,255,.25);margin-top:2px}
+.bp-amount{font-size:32px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,#6EE7B7,#67E8F9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.bp-actions{display:flex;gap:7px;margin-top:15px}
+.bp-actions button{flex:1;padding:10px 6px;border-radius:11px;font-size:12px;font-weight:700;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .17s}
+.bp-actions button i{font-size:15px}
+.bp-actions button:active{transform:scale(.96)}
+.bp-print{background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.12) !important}
+.bp-print:hover{background:rgba(255,255,255,.17)}
+.bp-wa{background:#25D366 !important;color:#fff !important;box-shadow:0 4px 12px rgba(37,211,102,.35)}
+.bp-wa:hover{background:#1da851 !important}
+.bp-new{background:rgba(99,102,241,.18);color:#A5B4FC;border:1px solid rgba(99,102,241,.25) !important}
+.bp-new:hover{background:rgba(99,102,241,.28)}
+
+/* BILLING GRID */
+.bg{display:grid;grid-template-columns:1fr 400px;gap:16px;align-items:start}
+.br{display:flex;flex-direction:column;gap:13px}
+@media(max-width:900px){.bg{grid-template-columns:1fr}}
+
+/* OR divider */
+.or-row{display:flex;align-items:center;gap:8px;margin:4px 0}
+.or-row span{font-size:11px;color:var(--text3);white-space:nowrap}
+.or-row hr{flex:1;border:none;border-top:1px solid var(--border)}
+
+/* MODALS */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px)}
+.backdrop.open{display:flex}
+.modal{background:var(--surface);border-radius:18px;width:100%;max-width:460px;box-shadow:var(--sh-lg);animation:popIn .22s ease;overflow:hidden}
+.modal-sm{max-width:360px}
+.modal-lg{max-width:500px}
+.mhd{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(to right,#fff,var(--surface2))}
+.mhd h3{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
+.mhd h3 i{color:var(--green)}
+.mbd{padding:20px;display:flex;flex-direction:column;gap:13px}
+.mft{padding:13px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:var(--surface2)}
+
+/* RECEIPT */
+.receipt{font-size:13px}
+.rc-top{background:linear-gradient(135deg,#0F172A,#1a2e50);padding:22px;text-align:center;color:#fff}
+.rc-ico{width:50px;height:50px;border-radius:14px;margin:0 auto 11px;background:linear-gradient(135deg,#10B981,#0EA5E9);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 6px 18px rgba(16,185,129,.4)}
+.rc-top h2{font-size:16px;font-weight:800;margin-bottom:3px}
+.rc-top p{color:rgba(255,255,255,.45);font-size:11px;line-height:1.6}
+.rc-billno{display:inline-block;margin-top:9px;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.4);color:#6EE7B7;font-size:11px;font-weight:700;padding:3px 12px;border-radius:20px}
+.rc-dt{font-size:10px;color:rgba(255,255,255,.3);margin-top:4px}
+.rc-body{padding:16px 18px}
+.rc-hdr{display:grid;grid-template-columns:1fr 40px 55px 60px;padding:5px 0 7px;border-bottom:2px solid var(--border);font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px}
+.rc-hdr span:not(:first-child){text-align:right}
+.rc-row{display:grid;grid-template-columns:1fr 40px 55px 60px;padding:7px 0;border-bottom:1px dashed var(--border);align-items:center}
+.rc-row:last-child{border-bottom:none}
+.rc-row span:not(:first-child){text-align:right;font-size:12px;color:var(--text2)}
+.rc-row span:last-child{font-weight:700;color:var(--text);font-size:13px}
+.rc-item-name{font-size:12px;font-weight:500}
+.rc-item-brand{font-size:10px;color:var(--text3)}
+.rc-sum{margin-top:11px}
+.rc-srow{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;color:var(--text2)}
+.rc-srow.disc{color:var(--red)}
+.rc-total{background:linear-gradient(135deg,var(--green),var(--green-d));border-radius:11px;padding:13px 15px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 5px 16px rgba(16,185,129,.35)}
+.rc-total .rl{color:rgba(255,255,255,.7);font-size:12px;font-weight:600}
+.rc-total .rl2{color:rgba(255,255,255,.45);font-size:10px;margin-top:1px}
+.rc-total .ra{color:#fff;font-size:24px;font-weight:800;letter-spacing:-.5px}
+.rc-foot{text-align:center;padding:13px 18px 16px;font-size:11px;color:var(--text3);border-top:1px solid var(--border);line-height:1.7}
+
+/* SETTINGS */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.sg{grid-template-columns:1fr}}
+.tog-wrap{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--surface2);border-radius:10px;border:1px solid var(--border)}
+.tog-lbl{font-size:13px;font-weight:600}
+.tog-desc{font-size:11px;color:var(--text3);margin-top:1px}
+.tog{width:44px;height:24px;background:var(--border2);border-radius:20px;position:relative;cursor:pointer;transition:background .2s;border:none;flex-shrink:0}
+.tog.on{background:var(--green);box-shadow:0 2px 8px rgba(16,185,129,.4)}
+.tog::after{content:'';width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.tog.on::after{transform:translateX(20px)}
+.gst-opts{display:flex;gap:7px;flex-wrap:wrap}
+.gst-opt{padding:5px 13px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);transition:all .14s}
+.gst-opt.on{background:var(--green);color:#fff;border-color:var(--green);box-shadow:0 2px 8px rgba(16,185,129,.3)}
+
+/* TOAST */
+.toast-stack{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:9px;min-width:240px;max-width:320px;box-shadow:var(--sh-lg);pointer-events:auto;cursor:pointer;animation:toastIn .3s ease}
+.toast.removing{animation:toastOut .28s ease forwards}
+.toast i{font-size:17px;flex-shrink:0}
+.toast.success i{color:var(--green)}
+.toast.error i{color:var(--red)}
+.toast.info i{color:var(--blue)}
+.toast span{font-size:13px;font-weight:600;flex:1}
+.toast .tc{font-size:13px;color:var(--text3);background:none;border:none;cursor:pointer;padding:0;line-height:1}
+
+/* MOBILE NAV */
+@media(max-width:768px){
+  .sidebar{width:100%;height:56px;flex-direction:row;position:fixed;bottom:0;top:auto;z-index:300;box-shadow:0 -2px 16px rgba(0,0,0,.15)}
+  .main{margin-left:0;padding-bottom:68px}
+  .sb-brand,.sb-foot{display:none}
+  .sb-nav{flex-direction:row;padding:5px 8px;gap:0;align-items:center}
+  .navbtn{flex-direction:column;gap:2px;font-size:10px;padding:6px 4px;border-radius:8px;flex:1;justify-content:center;border:none !important}
+  .navbtn i{font-size:20px}
+  .navbtn.active{background:rgba(16,185,129,.1);color:#10B981}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logorow">
+      <div class="sb-icon"><i class="ti ti-receipt-2"></i></div>
+      <div><div class="sb-title">QuickBill</div><div class="sb-sub">POS System</div></div>
+    </div>
+    <div class="sb-shopname">Your Shop<strong id="sb-sname">Ramesh General Store</strong></div>
+  </div>
+  <div class="sb-nav">
+    <button class="navbtn active" id="nav-billing" onclick="goto('billing')"><i class="ti ti-scan"></i><span>Billing</span></button>
+    <button class="navbtn" id="nav-products" onclick="goto('products')"><i class="ti ti-package"></i><span>Products</span></button>
+    <button class="navbtn" id="nav-summary" onclick="goto('summary')"><i class="ti ti-chart-bar"></i><span>Summary</span></button>
+    <button class="navbtn" id="nav-settings" onclick="goto('settings')"><i class="ti ti-settings"></i><span>Settings</span></button>
+  </div>
+  <div class="sb-foot">
+    <div class="sb-avatar" id="sb-av">R</div>
+    <div><span>Shopkeeper</span><strong id="sb-owner">Ramesh</strong></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+<header class="topbar">
+  <div class="tb-left">
+    <h2 id="ptitle">Billing</h2>
+    <span class="pill pill-g" id="tb-billno">Bill #1001</span>
+  </div>
+  <div class="tb-right">
+    <span class="tb-clock" id="tb-clk"></span>
+    <span class="pill pill-b" id="tb-cart" style="display:none"></span>
+    <button class="icoBtn" onclick="goto('settings')"><i class="ti ti-settings"></i></button>
+  </div>
+</header>
+
+<!-- ====== BILLING PAGE ====== -->
+<div class="page active" id="page-billing">
+<div class="bg">
+  <!-- LEFT -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-hd">
+        <h3><i class="ti ti-scan"></i> Product Scanner</h3>
+        <button class="btn btn-green btn-sm" id="cam-btn" onclick="toggleCam()"><i class="ti ti-camera"></i> Open Camera</button>
+      </div>
+      <div class="card-bd" style="display:flex;flex-direction:column;gap:12px">
+        <!-- Camera box -->
+        <div class="cam-box" id="cam-box">
+          <div class="cam-placeholder" id="cam-ph">
+            <i class="ti ti-camera-off"></i>
+            <p>Tap "Open Camera" to identify products<br/>using your device camera</p>
+          </div>
+          <video id="cam-vid" autoplay playsinline muted></video>
+          <canvas id="cam-cvs"></canvas>
+          <div class="cam-overlay" id="cam-ov">
+            <div class="cam-frame">
+              <div class="cam-c tl"></div><div class="cam-c tr"></div>
+              <div class="cam-c bl"></div><div class="cam-c br"></div>
+              <div class="cam-beam"></div>
+            </div>
+            <div class="cam-lbl"><div class="recdot"></div> Camera active</div>
+          </div>
+        </div>
+        <!-- Capture btn (shown when camera on) -->
+        <div id="cam-acts" style="display:none;flex-direction:row;gap:8px">
+          <button class="btn btn-violet" id="cap-btn" onclick="captureID()" style="flex:1"><i class="ti ti-camera"></i> Capture &amp; Identify Product</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleCam()"><i class="ti ti-x"></i> Close</button>
+        </div>
+        <!-- AI result card -->
+        <div class="ai-card" id="ai-card">
+          <div class="ai-top">
+            <div class="ai-badge"><i class="ti ti-sparkles"></i> AI Identified</div>
+            <button class="btn btn-ghost btn-xs" onclick="closeAI()">Dismiss</button>
+          </div>
+          <div class="ai-name" id="ai-nm"></div>
+          <div class="ai-sub" id="ai-sb"></div>
+          <div class="ai-chips" id="ai-ch"></div>
+          <div class="frow" style="margin-bottom:10px">
+            <div class="fg"><label class="fl">Price (Rs.)</label><input class="fi" type="number" id="ai-pr" min="0" step="0.5" placeholder="0.00"/></div>
+            <div class="fg"><label class="fl">Quantity</label><input class="fi" type="number" id="ai-qt" value="1" min="1"/></div>
+          </div>
+          <button class="btn btn-green" onclick="addAI()" style="width:100%"><i class="ti ti-plus"></i> Add to Bill</button>
+        </div>
+        <!-- Divider -->
+        <div class="or-row"><hr/><span>or search manually</span><hr/></div>
+        <!-- Search -->
+        <div class="sw"><i class="ti ti-search"></i><input class="fi" type="text" id="msearch" placeholder="Product name, brand or barcode..." oninput="doSearch(this.value)"/></div>
+        <div class="sr-box" id="sr-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="br">
+    <!-- Cart -->
+    <div class="card">
+      <div class="card-hd">
+        <h3><i class="ti ti-shopping-cart"></i> Cart</h3>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span class="pill pill-g" id="cart-pill" style="display:none"></span>
+          <button class="btn btn-red btn-xs" onclick="clearCart()"><i class="ti ti-trash"></i> Clear</button>
+        </div>
+      </div>
+      <div style="padding:6px 16px 14px">
+        <div class="cart-empty" id="cart-empty">
+          <i class="ti ti-shopping-cart-off"></i>
+          <p>Cart is empty</p>
+          <small>Scan or search a product to start</small>
+        </div>
+        <div class="cart-list" id="cart-list" style="display:none"></div>
+      </div>
+    </div>
+    <!-- Bill panel -->
+    <div class="bill-panel">
+      <div id="bp-sub-row" class="bp-row"><span class="bp-lbl">Subtotal</span><span class="bp-val" id="bp-sub">Rs. 0.00</span></div>
+      <div class="bp-row" id="bp-drow" style="display:none"><span class="bp-lbl">Discount</span><span class="bp-val bp-disc-val" id="bp-dval"></span></div>
+      <div class="bp-row" id="bp-grow" style="display:none"><span class="bp-lbl">GST</span><span class="bp-val bp-gst-val" id="bp-gval"></span></div>
+      <hr class="bp-div"/>
+      <div class="bp-grand">
+        <div><div class="bp-grand-lbl">Total Bill</div><div class="bp-grand-items" id="bp-items"></div></div>
+        <div class="bp-amount" id="bp-total">Rs. 0.00</div>
+      </div>
+      <div class="bp-actions">
+        <button class="bp-print" onclick="openReceipt()"><i class="ti ti-printer"></i> Print</button>
+        <button class="bp-wa" onclick="shareWA()"><i class="ti ti-brand-whatsapp"></i> WhatsApp</button>
+        <button class="bp-new" onclick="newBill()"><i class="ti ti-plus"></i> New Bill</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ====== PRODUCTS PAGE ====== -->
+<div class="page" id="page-products">
+  <div class="stats">
+    <div class="stat sg" style="animation-delay:.05s"><div class="stat-ico"><i class="ti ti-package"></i></div><div class="stat-val" id="ps-tot">0</div><div class="stat-lbl">Total Products</div></div>
+    <div class="stat sb" style="animation-delay:.1s"><div class="stat-ico"><i class="ti ti-category"></i></div><div class="stat-val" id="ps-cat">0</div><div class="stat-lbl">Categories</div></div>
+    <div class="stat sa" style="animation-delay:.15s"><div class="stat-ico"><i class="ti ti-currency-rupee"></i></div><div class="stat-val" id="ps-avg">Rs.0</div><div class="stat-lbl">Avg Price</div></div>
+    <div class="stat sr" style="animation-delay:.2s"><div class="stat-ico"><i class="ti ti-alert-triangle"></i></div><div class="stat-val" id="ps-low">0</div><div class="stat-lbl">Low Stock</div></div>
+  </div>
+  <div class="card">
+    <div class="card-hd">
+      <h3><i class="ti ti-package"></i> Product Catalog</h3>
+      <button class="btn btn-green btn-sm" onclick="openAddProd()"><i class="ti ti-plus"></i> Add Product</button>
+    </div>
+    <div class="card-bd">
+      <div style="display:flex;gap:9px;margin-bottom:13px;flex-wrap:wrap">
+        <div class="sw" style="flex:1;min-width:150px"><i class="ti ti-search"></i><input class="fi" type="text" id="psearch" placeholder="Search products..." oninput="renderProdTbl()"/></div>
+        <select class="fi fi-sel" id="pcat-filter" onchange="renderProdTbl()" style="width:155px">
+          <option value="">All categories</option>
+        </select>
+      </div>
+      <div class="tw"><table><thead><tr><th>Product</th><th>Barcode</th><th>Category</th><th>Price</th><th>Stock</th><th style="text-align:right">Actions</th></tr></thead><tbody id="ptbody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SUMMARY PAGE ====== -->
+<div class="page" id="page-summary">
+  <div class="stats">
+    <div class="stat sg" style="animation-delay:.05s"><div class="stat-ico"><i class="ti ti-currency-rupee"></i></div><div class="stat-val" id="ds-rev">Rs.0</div><div class="stat-lbl">Today Revenue</div></div>
+    <div class="stat sb" style="animation-delay:.1s"><div class="stat-ico"><i class="ti ti-receipt"></i></div><div class="stat-val" id="ds-bills">0</div><div class="stat-lbl">Bills Generated</div></div>
+    <div class="stat sa" style="animation-delay:.15s"><div class="stat-ico"><i class="ti ti-shopping-cart"></i></div><div class="stat-val" id="ds-items">0</div><div class="stat-lbl">Items Sold</div></div>
+    <div class="stat sv" style="animation-delay:.2s"><div class="stat-ico"><i class="ti ti-trending-up"></i></div><div class="stat-val" id="ds-avg">Rs.0</div><div class="stat-lbl">Avg Bill</div></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><h3><i class="ti ti-history"></i> Bill History</h3><button class="btn btn-red btn-xs" onclick="clearHist()"><i class="ti ti-trash"></i> Clear</button></div>
+    <div class="card-bd" id="hist-bd">
+      <div class="cart-empty" id="hist-empty"><i class="ti ti-receipt-off"></i><p>No bills yet</p></div>
+      <div class="tw"><table id="hist-tbl" style="display:none"><thead><tr><th>#</th><th>Time</th><th>Products</th><th>Units</th><th>Subtotal</th><th>GST</th><th style="text-align:right">Total</th></tr></thead><tbody id="htbody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SETTINGS PAGE ====== -->
+<div class="page" id="page-settings">
+  <div class="sg">
+    <div class="card">
+      <div class="card-hd"><h3><i class="ti ti-building-store"></i> Shop Details</h3></div>
+      <div class="card-bd" style="display:flex;flex-direction:column;gap:11px">
+        <div class="fg"><label class="fl">Shop Name</label><input class="fi" id="s-shop" oninput="saveSet()"/></div>
+        <div class="fg"><label class="fl">Address</label><input class="fi" id="s-addr" oninput="saveSet()"/></div>
+        <div class="fg"><label class="fl">Phone</label><input class="fi" id="s-phone" oninput="saveSet()"/></div>
+        <div class="fg"><label class="fl">GSTIN (optional)</label><input class="fi" id="s-gstin" placeholder="36AAACZ5366J1ZA" oninput="saveSet()"/></div>
+        <div class="fg"><label class="fl">Owner Name</label><input class="fi" id="s-owner" oninput="saveSet()"/></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h3><i class="ti ti-adjustments"></i> Billing Options</h3></div>
+      <div class="card-bd" style="display:flex;flex-direction:column;gap:11px">
+        <div class="tog-wrap">
+          <div><div class="tog-lbl">Apply GST</div><div class="tog-desc">Add tax to bills</div></div>
+          <button class="tog" id="gst-tog" onclick="toggleGST()"></button>
+        </div>
+        <div id="gst-rg" style="display:none">
+          <div class="fl" style="margin-bottom:7px">GST Rate</div>
+          <div class="gst-opts">
+            <button class="gst-opt on" onclick="setGST(5,this)">5%</button>
+            <button class="gst-opt" onclick="setGST(12,this)">12%</button>
+            <button class="gst-opt" onclick="setGST(18,this)">18%</button>
+            <button class="gst-opt" onclick="setGST(28,this)">28%</button>
+          </div>
+        </div>
+        <div class="tog-wrap">
+          <div><div class="tog-lbl">Discount</div><div class="tog-desc">Apply % discount</div></div>
+          <button class="tog" id="disc-tog" onclick="toggleDisc()"></button>
+        </div>
+        <div id="disc-rg" style="display:none">
+          <div class="fl" style="margin-bottom:5px">Discount %</div>
+          <input class="fi" type="number" id="disc-val" min="0" max="100" oninput="saveSet();renderTotals()"/>
+        </div>
+        <div style="background:var(--green-xl);border:1px solid #A7F3D0;border-radius:9px;padding:11px 13px;font-size:12px;color:var(--green-d)">
+          <i class="ti ti-info-circle"></i> All settings save automatically.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ====== MODALS ====== -->
+<!-- Add/Edit Product -->
+<div class="backdrop" id="prod-modal">
+  <div class="modal">
+    <div class="mhd"><h3><i class="ti ti-package"></i><span id="prod-modal-title">Add Product</span></h3><button class="icoBtn" onclick="closeProdModal()"><i class="ti ti-x"></i></button></div>
+    <div class="mbd">
+      <input type="hidden" id="edit-id"/>
+      <div class="fg"><label class="fl">Product Name *</label><input class="fi" id="p-name" placeholder="e.g. Parle-G Biscuits 200g"/></div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Barcode / SKU</label><input class="fi" id="p-barcode" placeholder="8901234567890"/></div>
+        <div class="fg"><label class="fl">Category</label>
+          <select class="fi fi-sel" id="p-cat">
+            <option value="grocery">Grocery</option>
+            <option value="beverage">Beverage</option>
+            <option value="fresh">Fresh &amp; Dairy</option>
+            <option value="snacks">Snacks</option>
+            <option value="household">Household</option>
+            <option value="personal">Personal Care</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Selling Price (Rs.) *</label><input class="fi" type="number" id="p-price" placeholder="0.00" min="0" step="0.5"/></div>
+        <div class="fg"><label class="fl">Stock Qty</label><input class="fi" type="number" id="p-stock" placeholder="0" min="0"/></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Brand</label><input class="fi" id="p-brand" placeholder="e.g. Parle"/></div>
+        <div class="fg"><label class="fl">Emoji</label><input class="fi" id="p-emoji" placeholder="🛒" maxlength="2"/></div>
+      </div>
+    </div>
+    <div class="mft">
+      <button class="btn btn-ghost" onclick="closeProdModal()">Cancel</button>
+      <button class="btn btn-green" onclick="saveProd()"><i class="ti ti-check"></i> Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm -->
+<div class="backdrop" id="del-modal">
+  <div class="modal modal-sm">
+    <div class="mhd"><h3 style="color:var(--red)"><i class="ti ti-alert-triangle" style="color:var(--red)"></i> Delete Product</h3><button class="icoBtn" onclick="closeDelModal()"><i class="ti ti-x"></i></button></div>
+    <div class="mbd"><p style="font-size:14px;color:var(--text2);line-height:1.6">Delete <strong id="del-name"></strong>? This cannot be undone.</p></div>
+    <div class="mft"><button class="btn btn-ghost" onclick="closeDelModal()">Cancel</button><button class="btn btn-red" onclick="confirmDel()"><i class="ti ti-trash"></i> Delete</button></div>
+  </div>
+</div>
+
+<!-- Receipt -->
+<div class="backdrop" id="rc-modal">
+  <div class="modal modal-lg">
+    <div class="mhd"><h3><i class="ti ti-receipt"></i> Tax Invoice</h3><button class="icoBtn" onclick="closeReceipt()"><i class="ti ti-x"></i></button></div>
+    <div style="padding:0;max-height:75vh;overflow-y:auto" id="rc-wrap"></div>
+    <div class="mft">
+      <button class="btn btn-ghost" onclick="closeReceipt()">Close</button>
+      <button class="btn btn-ghost" onclick="window.print()"><i class="ti ti-printer"></i> Print</button>
+      <button class="btn btn-wa" onclick="shareWA()"><i class="ti ti-brand-whatsapp"></i> WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-stack" id="toast-stack"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+var PRODS = (function(){
+  var saved = localStorage.getItem('qb3_prods');
+  if(saved){ try{ return JSON.parse(saved); }catch(e){} }
+  return [
+    {id:1,name:"Parle-G Biscuits 200g",barcode:"8901072002478",cat:"grocery",price:20,stock:50,brand:"Parle",emoji:""},
+    {id:2,name:"Britannia Good Day 200g",barcode:"8901491500015",cat:"snacks",price:35,stock:30,brand:"Britannia",emoji:""},
+    {id:3,name:"Maggi Noodles 70g",barcode:"8906004690015",cat:"grocery",price:14,stock:60,brand:"Nestle",emoji:""},
+    {id:4,name:"Amul Butter 100g",barcode:"8901725100014",cat:"fresh",price:54,stock:15,brand:"Amul",emoji:""},
+    {id:5,name:"Tata Salt 1kg",barcode:"8901764000013",cat:"grocery",price:28,stock:40,brand:"Tata",emoji:""},
+    {id:6,name:"Amul Milk 500ml",barcode:"8901725600025",cat:"fresh",price:32,stock:20,brand:"Amul",emoji:""},
+    {id:7,name:"Tata Tea Gold 250g",barcode:"8901764001133",cat:"grocery",price:155,stock:25,brand:"Tata",emoji:""},
+    {id:8,name:"Pepsi 600ml",barcode:"8964001001136",cat:"beverage",price:40,stock:48,brand:"PepsiCo",emoji:""},
+    {id:9,name:"Lays Classic 26g",barcode:"8901222000029",cat:"snacks",price:20,stock:35,brand:"Frito-Lay",emoji:""},
+    {id:10,name:"Bisleri Water 1L",barcode:"8906001305022",cat:"beverage",price:20,stock:100,brand:"Bisleri",emoji:""},
+    {id:11,name:"Dettol Soap 125g",barcode:"8901063100025",cat:"personal",price:48,stock:22,brand:"Dettol",emoji:""},
+    {id:12,name:"Red Bull 250ml",barcode:"8906026650013",cat:"beverage",price:125,stock:18,brand:"Red Bull",emoji:""},
+    {id:13,name:"Colgate Toothpaste 100g",barcode:"8901063080020",cat:"personal",price:59,stock:30,brand:"Colgate",emoji:""},
+    {id:14,name:"Haldiram Bhujia 200g",barcode:"8906066900012",cat:"snacks",price:65,stock:20,brand:"Haldiram",emoji:""},
+    {id:15,name:"Fortune Sunflower Oil 1L",barcode:"8901058000165",cat:"grocery",price:140,stock:12,brand:"Fortune",emoji:""},
+    {id:16,name:"Vim Dishwash Bar 200g",barcode:"8901030344741",cat:"household",price:24,stock:40,brand:"Vim",emoji:""},
+    {id:17,name:"Aashirvaad Atta 5kg",barcode:"8901063080030",cat:"grocery",price:260,stock:18,brand:"ITC",emoji:""},
+    {id:18,name:"Amul Dahi 400g",barcode:"8901765600018",cat:"fresh",price:48,stock:20,brand:"Amul",emoji:""}
+  ];
+})();
+
+var EMOJIS = {grocery:"",beverage:"",fresh:"",snacks:"",household:"",personal:"",other:""};
+var NEXT_ID = PRODS.reduce(function(m,p){return Math.max(m,p.id);},0)+1;
+var CART = [];
+var HIST = (function(){ try{return JSON.parse(localStorage.getItem('qb3_hist')||'[]');}catch(e){return [];} })();
+var BILL_NO = parseInt(localStorage.getItem('qb3_billno')||'1001');
+var DEL_ID = null;
+var AI_DATA = null;
+var CAM_STREAM = null;
+var SET = (function(){
+  try{
+    var s=JSON.parse(localStorage.getItem('qb3_set'));
+    if(s) return s;
+  }catch(e){}
+  return {shop:"Ramesh General Store",addr:"12 MG Road, Hyderabad",phone:"+91 98765 43210",gstin:"",owner:"Ramesh",gst:false,gstRate:5,disc:false,discRate:5};
+})();
+
+function saveProds(){ localStorage.setItem('qb3_prods',JSON.stringify(PRODS)); }
+function saveHist(){ localStorage.setItem('qb3_hist',JSON.stringify(HIST)); }
+function saveSet(){ 
+  SET.shop=document.getElementById('s-shop').value;
+  SET.addr=document.getElementById('s-addr').value;
+  SET.phone=document.getElementById('s-phone').value;
+  SET.gstin=document.getElementById('s-gstin').value;
+  SET.owner=document.getElementById('s-owner').value;
+  localStorage.setItem('qb3_set',JSON.stringify(SET));
+  document.getElementById('sb-sname').textContent=SET.shop||'My Shop';
+  document.getElementById('sb-owner').textContent=SET.owner||'Owner';
+  document.getElementById('sb-av').textContent=(SET.owner||'O')[0].toUpperCase();
+  renderTotals();
+}
+
+// ============================================================
+// CLOCK
+// ============================================================
+function tick(){
+  var now=new Date();
+  var h=now.getHours(),m=now.getMinutes(),ap=h>=12?'PM':'AM';
+  h=h%12||12; m=m<10?'0'+m:m;
+  document.getElementById('tb-clk').textContent=h+':'+m+' '+ap;
+}
+tick(); setInterval(tick,30000);
+
+// ============================================================
+// NAV
+// ============================================================
+function goto(name){
+  var pages=['billing','products','summary','settings'];
+  for(var i=0;i<pages.length;i++){
+    var p=document.getElementById('page-'+pages[i]);
+    var n=document.getElementById('nav-'+pages[i]);
+    if(p) p.classList.toggle('active',pages[i]===name);
+    if(n) n.classList.toggle('active',pages[i]===name);
+  }
+  var titles={billing:'Billing',products:'Product Catalog',summary:'Daily Summary',settings:'Settings'};
+  document.getElementById('ptitle').textContent=titles[name]||name;
+  if(name==='products'){renderProdTbl();updateProdStats();}
+  if(name==='summary'){renderSummary();}
+  if(name==='settings'){loadSetUI();}
+}
+
+// ============================================================
+// CAMERA
+// ============================================================
+function toggleCam(){
+  if(CAM_STREAM){ stopCam(); return; }
+  startCam();
+}
+function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    toast('Camera not supported in this browser','error');return;
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}})
+  .then(function(stream){
+    CAM_STREAM=stream;
+    var vid=document.getElementById('cam-vid');
+    vid.srcObject=stream;
+    vid.play();
+    document.getElementById('cam-ph').style.display='none';
+    document.getElementById('cam-ov').style.display='block';
+    document.getElementById('cam-acts').style.display='flex';
+    document.getElementById('cam-btn').innerHTML='<i class="ti ti-camera-off"></i> Close Camera';
+    document.getElementById('cam-btn').className='btn btn-red btn-sm';
+    toast('Camera ready — point at a product','success');
+  })
+  .catch(function(err){
+    toast('Camera access denied. Please allow camera permission in browser settings.','error');
+  });
+}
+function stopCam(){
+  if(CAM_STREAM){
+    CAM_STREAM.getTracks().forEach(function(t){t.stop();});
+    CAM_STREAM=null;
+  }
+  var vid=document.getElementById('cam-vid');
+  vid.srcObject=null;
+  document.getElementById('cam-ph').style.display='flex';
+  document.getElementById('cam-ov').style.display='none';
+  document.getElementById('cam-acts').style.display='none';
+  document.getElementById('cam-btn').innerHTML='<i class="ti ti-camera"></i> Open Camera';
+  document.getElementById('cam-btn').className='btn btn-green btn-sm';
+}
+
+function captureID(){
+  var vid=document.getElementById('cam-vid');
+  if(!CAM_STREAM){toast('Open camera first','error');return;}
+  if(vid.readyState<2){toast('Camera warming up, try again','info');return;}
+  var cvs=document.getElementById('cam-cvs');
+  cvs.width=vid.videoWidth||640;
+  cvs.height=vid.videoHeight||480;
+  cvs.getContext('2d').drawImage(vid,0,0);
+  var b64=cvs.toDataURL('image/jpeg',0.85).split(',')[1];
+  var btn=document.getElementById('cap-btn');
+  btn.innerHTML='<i class="ti ti-loader" style="animation:spin .8s linear infinite;display:inline-block"></i> Identifying...';
+  btn.disabled=true;
+  toast('Sending image to AI...','info');
+  fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-6',max_tokens:600,
+      messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
+        {type:'text',text:'Identify this product. Reply ONLY with JSON, no markdown:\n{"name":"product name with size","brand":"brand name","cat":"grocery|beverage|fresh|snacks|household|personal|other","price":0,"tags":["tag1","tag2"],"confidence":"high|medium|low"}\nIf not a product: {"error":"not_found"}\nprice in Indian Rupees (INR).'}
+      ]}]
+    })
+  })
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var txt='';
+    if(data.content){for(var i=0;i<data.content.length;i++){if(data.content[i].type==='text'){txt=data.content[i].text;break;}}}
+    txt=txt.replace(/```[a-z]*/g,'').replace(/```/g,'').trim();
+    var parsed;
+    try{parsed=JSON.parse(txt);}catch(e){parsed={error:'parse'};}
+    if(parsed.error){
+      toast('Could not identify product. Try better lighting or search manually.','error');
+    }else{
+      showAI(parsed);
+    }
+  })
+  .catch(function(){toast('AI error — check internet connection','error');})
+  .finally(function(){
+    btn.innerHTML='<i class="ti ti-camera"></i> Capture &amp; Identify Product';
+    btn.disabled=false;
+  });
+}
+
+function showAI(r){
+  AI_DATA=r;
+  document.getElementById('ai-nm').textContent=r.name||'Unknown Product';
+  document.getElementById('ai-sb').textContent=(r.brand||'')+(r.brand&&r.cat?' | ':'')+( r.cat||'');
+  document.getElementById('ai-pr').value=r.price||'';
+  document.getElementById('ai-qt').value=1;
+  var ch=document.getElementById('ai-ch');
+  var tags=r.tags||[];
+  var html='';
+  for(var i=0;i<tags.length;i++) html+='<span class="ai-chip">'+tags[i]+'</span>';
+  var conf=r.confidence||'';
+  if(conf) html+='<span class="ai-chip" style="background:rgba(99,102,241,.12);color:#4F46E5">'+conf+' confidence</span>';
+  ch.innerHTML=html;
+  document.getElementById('ai-card').classList.add('show');
+  toast('Product identified: '+r.name,'success');
+}
+function closeAI(){document.getElementById('ai-card').classList.remove('show');AI_DATA=null;}
+function addAI(){
+  if(!AI_DATA){toast('No AI result to add','error');return;}
+  var price=parseFloat(document.getElementById('ai-pr').value);
+  var qty=parseInt(document.getElementById('ai-qt').value)||1;
+  if(!price||price<=0){toast('Enter a valid price','error');return;}
+  var p={id:'ai_'+Date.now(),name:AI_DATA.name||'Product',brand:AI_DATA.brand||'',cat:AI_DATA.cat||'other',price:price,stock:999,emoji:EMOJIS[AI_DATA.cat]||'',barcode:''};
+  addToCart(p,qty);
+  closeAI();
+}
+
+// ============================================================
+// SEARCH
+// ============================================================
+function doSearch(q){
+  var box=document.getElementById('sr-box');
+  if(!q||!q.trim()){box.style.display='none';return;}
+  var ql=q.toLowerCase();
+  var res=[];
+  for(var i=0;i<PRODS.length;i++){
+    var p=PRODS[i];
+    if(p.name.toLowerCase().indexOf(ql)>-1||(p.brand||'').toLowerCase().indexOf(ql)>-1||(p.barcode||'').indexOf(q)>-1||(p.cat||'').indexOf(ql)>-1){
+      res.push(p);
+      if(res.length>=10) break;
+    }
+  }
+  if(!res.length){box.style.display='none';return;}
+  var html='';
+  for(var i=0;i<res.length;i++){
+    var p=res[i];
+    var pid=typeof p.id==='number'?p.id:'"'+p.id+'"';
+    html+='<div class="sr-item" onclick="addByID('+pid+')">';
+    html+='<div class="sr-emoji">'+(p.emoji||catEmoji(p.cat))+'</div>';
+    html+='<div style="flex:1;min-width:0"><div class="sr-name">'+escHtml(p.name)+'</div>';
+    html+='<div class="sr-meta">'+escHtml(p.brand||'')+'<span class="chip c-'+p.cat+'" style="margin-left:4px">'+p.cat+'</span></div></div>';
+    html+='<div class="sr-price">Rs.'+p.price+'</div></div>';
+  }
+  box.innerHTML=html;
+  box.style.display='flex';
+}
+
+function addByID(id){
+  var p=null;
+  for(var i=0;i<PRODS.length;i++){if(PRODS[i].id===id){p=PRODS[i];break;}}
+  if(!p){toast('Product not found','error');return;}
+  addToCart(p,1);
+  document.getElementById('msearch').value='';
+  document.getElementById('sr-box').style.display='none';
+}
+
+// ============================================================
+// CART
+// ============================================================
+function addToCart(prod,qty){
+  var idx=-1;
+  for(var i=0;i<CART.length;i++){if(CART[i].id===prod.id){idx=i;break;}}
+  if(idx>=0){ CART[idx].qty+=qty; }
+  else { CART.push({id:prod.id,name:prod.name,brand:prod.brand||'',cat:prod.cat||'other',price:prod.price,emoji:prod.emoji||catEmoji(prod.cat),barcode:prod.barcode||'',qty:qty}); }
+  renderCart();
+  toast(prod.name+' added','success');
+}
+
+function renderCart(){
+  var list=document.getElementById('cart-list');
+  var empty=document.getElementById('cart-empty');
+  var pill=document.getElementById('cart-pill');
+  var tbCart=document.getElementById('tb-cart');
+  if(!CART.length){
+    list.style.display='none';
+    empty.style.display='block';
+    pill.style.display='none';
+    tbCart.style.display='none';
+    renderTotals();
+    return;
+  }
+  empty.style.display='none';
+  list.style.display='flex';
+  var totalQty=0;
+  for(var i=0;i<CART.length;i++) totalQty+=CART[i].qty;
+  pill.textContent=totalQty+' item'+(totalQty!==1?'s':'');
+  pill.style.display='inline-flex';
+  tbCart.textContent='Cart: '+totalQty;
+  tbCart.style.display='inline-flex';
+  var html='';
+  for(var i=0;i<CART.length;i++){
+    var item=CART[i];
+    var tot=(item.price*item.qty).toFixed(2);
+    html+='<div class="ci" style="animation-delay:'+(i*0.04)+'s">';
+    html+='<div class="ci-em">'+(item.emoji||catEmoji(item.cat))+'</div>';
+    html+='<div class="ci-info"><div class="ci-name">'+escHtml(item.name)+'</div>';
+    html+='<div class="ci-pr">Rs.'+item.price+' x '+item.qty+'</div></div>';
+    html+='<div class="qc">';
+    html+='<button class="qbtn" onclick="chQty('+i+',-1)">-</button>';
+    html+='<span class="qn">'+item.qty+'</span>';
+    html+='<button class="qbtn" onclick="chQty('+i+',1)">+</button>';
+    html+='</div>';
+    html+='<div class="ci-tot">Rs.'+tot+'</div>';
+    html+='<button class="ci-del" onclick="remItem('+i+')" title="Remove"><i class="ti ti-x"></i></button>';
+    html+='</div>';
+  }
+  list.innerHTML=html;
+  renderTotals();
+}
+
+function chQty(i,d){
+  CART[i].qty+=d;
+  if(CART[i].qty<1) CART.splice(i,1);
+  renderCart();
+}
+function remItem(i){
+  CART.splice(i,1);
+  renderCart();
+}
+function clearCart(){
+  if(!CART.length){toast('Cart is already empty','info');return;}
+  CART=[];
+  renderCart();
+  toast('Cart cleared','info');
+}
+
+// ============================================================
+// TOTALS
+// ============================================================
+function calcBill(){
+  var sub=0;
+  for(var i=0;i<CART.length;i++) sub+=CART[i].price*CART[i].qty;
+  var discAmt=SET.disc?Math.round(sub*(SET.discRate/100)*100)/100:0;
+  var after=sub-discAmt;
+  var gstAmt=SET.gst?Math.round(after*(SET.gstRate/100)*100)/100:0;
+  var grand=after+gstAmt;
+  var totalQty=0;
+  for(var i=0;i<CART.length;i++) totalQty+=CART[i].qty;
+  return {sub:sub,discAmt:discAmt,gstAmt:gstAmt,grand:grand,totalQty:totalQty};
+}
+function renderTotals(){
+  var b=calcBill();
+  document.getElementById('bp-sub').textContent='Rs.'+b.sub.toFixed(2);
+  var dr=document.getElementById('bp-drow');
+  if(SET.disc&&b.discAmt>0){dr.style.display='flex';document.getElementById('bp-dval').textContent='-Rs.'+b.discAmt.toFixed(2)+' ('+SET.discRate+'%)';}
+  else dr.style.display='none';
+  var gr=document.getElementById('bp-grow');
+  if(SET.gst){gr.style.display='flex';document.getElementById('bp-gval').textContent='Rs.'+b.gstAmt.toFixed(2)+' ('+SET.gstRate+'%)';}
+  else gr.style.display='none';
+  document.getElementById('bp-total').textContent='Rs.'+b.grand.toFixed(2);
+  document.getElementById('bp-items').textContent=CART.length?CART.length+' product'+(CART.length!==1?'s':'')+' | '+b.totalQty+' unit'+(b.totalQty!==1?'s':''):'';
+}
+
+// ============================================================
+// RECEIPT
+// ============================================================
+function openReceipt(){
+  if(!CART.length){toast('Add items to cart first','error');return;}
+  var b=calcBill();
+  var now=new Date();
+  var dateStr=now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  var timeStr=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  var rowsHtml='';
+  for(var i=0;i<CART.length;i++){
+    var item=CART[i];
+    rowsHtml+='<div class="rc-row">';
+    rowsHtml+='<div><div class="rc-item-name">'+(item.emoji||catEmoji(item.cat))+' '+escHtml(item.name)+'</div>';
+    rowsHtml+='<div class="rc-item-brand">'+escHtml(item.brand||'')+'</div></div>';
+    rowsHtml+='<span>'+item.qty+'</span>';
+    rowsHtml+='<span>Rs.'+item.price+'</span>';
+    rowsHtml+='<span>Rs.'+(item.price*item.qty).toFixed(2)+'</span>';
+    rowsHtml+='</div>';
+  }
+  var sumHtml='<div class="rc-srow"><span>Subtotal ('+b.totalQty+' units)</span><span>Rs.'+b.sub.toFixed(2)+'</span></div>';
+  if(b.discAmt>0) sumHtml+='<div class="rc-srow disc"><span>Discount ('+SET.discRate+'%)</span><span>-Rs.'+b.discAmt.toFixed(2)+'</span></div>';
+  if(b.gstAmt>0) sumHtml+='<div class="rc-srow"><span>GST ('+SET.gstRate+'%)</span><span>Rs.'+b.gstAmt.toFixed(2)+'</span></div>';
+  document.getElementById('rc-wrap').innerHTML='<div class="receipt">'
+    +'<div class="rc-top"><div class="rc-ico"><i class="ti ti-building-store"></i></div>'
+    +'<h2>'+escHtml(SET.shop||'My Shop')+'</h2>'
+    +'<p>'+escHtml(SET.addr||'')+'<br/>'+escHtml(SET.phone||'')+(SET.gstin?'<br/>GSTIN: '+escHtml(SET.gstin):'')+'</p>'
+    +'<div class="rc-billno">TAX INVOICE  #'+BILL_NO+'</div>'
+    +'<div class="rc-dt">'+dateStr+' | '+timeStr+'</div></div>'
+    +'<div class="rc-body">'
+    +'<div class="rc-hdr"><span>Item</span><span>Qty</span><span>Rate</span><span>Amt</span></div>'
+    +rowsHtml
+    +'<div class="rc-sum">'+sumHtml+'</div>'
+    +'<div class="rc-total"><div><div class="rl">Total Amount</div><div class="rl2">'+CART.length+' product'+(CART.length!==1?'s':'')+' | '+b.totalQty+' units</div></div>'
+    +'<div class="ra">Rs.'+b.grand.toFixed(2)+'</div></div>'
+    +'</div>'
+    +'<div class="rc-foot">Thank you for shopping at <strong>'+escHtml(SET.shop||'our store')+'</strong> 🙏<br/>'+(SET.phone?'📞 '+SET.phone+' | ':'')+'Powered by QuickBill POS</div>'
+    +'</div>';
+  document.getElementById('rc-modal').classList.add('open');
+}
+function closeReceipt(){document.getElementById('rc-modal').classList.remove('open');}
+
+function shareWA(){
+  if(!CART.length){toast('Cart is empty','error');return;}
+  var b=calcBill();
+  var lines='';
+  for(var i=0;i<CART.length;i++){
+    var item=CART[i];
+    lines+='  - '+item.name+' x'+item.qty+' = Rs.'+(item.price*item.qty).toFixed(2)+'\n';
+  }
+  var msg='*TAX INVOICE - '+( SET.shop||'QuickBill POS')+'*\n';
+  msg+='Bill #'+BILL_NO+' | '+new Date().toLocaleDateString('en-IN')+'\n\n';
+  msg+=lines+'\n';
+  msg+='Subtotal: Rs.'+b.sub.toFixed(2)+'\n';
+  if(b.discAmt>0) msg+='Discount: -Rs.'+b.discAmt.toFixed(2)+'\n';
+  if(b.gstAmt>0) msg+='GST ('+SET.gstRate+'%): Rs.'+b.gstAmt.toFixed(2)+'\n';
+  msg+='\n*Total: Rs.'+b.grand.toFixed(2)+'*\n';
+  if(SET.phone) msg+='\n'+SET.shop+' | '+SET.phone;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+function newBill(){
+  if(!CART.length){toast('Cart is already empty','info');return;}
+  var b=calcBill();
+  HIST.push({id:BILL_NO,time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),prods:CART.length,units:b.totalQty,sub:b.sub.toFixed(2),gst:b.gstAmt.toFixed(2),total:b.grand.toFixed(2)});
+  BILL_NO++;
+  saveHist();
+  localStorage.setItem('qb3_billno',BILL_NO);
+  document.getElementById('tb-billno').textContent='Bill #'+BILL_NO;
+  CART=[];
+  renderCart();
+  toast('Bill saved! New bill started.','success');
+}
+
+// ============================================================
+// PRODUCTS PAGE
+// ============================================================
+function catEmoji(c){
+  var m={grocery:'',beverage:'',fresh:'',snacks:'',household:'',personal:'',other:''};
+  return m[c]||'';
+}
+function escHtml(s){
+  if(!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function chipHtml(c){
+  return '<span class="chip c-'+c+'">'+c+'</span>';
+}
+
+function renderProdTbl(){
+  var q=(document.getElementById('psearch').value||'').toLowerCase();
+  var cf=document.getElementById('pcat-filter').value||'';
+  var list=[];
+  for(var i=0;i<PRODS.length;i++){
+    var p=PRODS[i];
+    var matchQ=!q||p.name.toLowerCase().indexOf(q)>-1||(p.barcode||'').indexOf(q)>-1||(p.brand||'').toLowerCase().indexOf(q)>-1;
+    var matchC=!cf||p.cat===cf;
+    if(matchQ&&matchC) list.push(p);
+  }
+  var tbody=document.getElementById('ptbody');
+  if(!list.length){
+    tbody.innerHTML='<tr><td colspan="6"><div class="cart-empty" style="padding:28px"><i class="ti ti-search-off"></i><p>No products found</p></div></td></tr>';
+  } else {
+    var html='';
+    for(var i=0;i<list.length;i++){
+      var p=list[i];
+      var pid=p.id;
+      var stockColor=p.stock<10?'var(--red)':p.stock<20?'var(--amber)':'var(--text2)';
+      html+='<tr style="animation:fadeUp .2s ease">';
+      html+='<td><div style="display:flex;align-items:center;gap:9px">';
+      html+='<div style="width:32px;height:32px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0">'+(p.emoji||catEmoji(p.cat))+'</div>';
+      html+='<div><div style="font-size:13px;font-weight:600">'+escHtml(p.name)+'</div>';
+      html+='<div style="font-size:11px;color:var(--text3)">'+escHtml(p.brand||'')+'</div></div></div></td>';
+      html+='<td style="font-family:monospace;font-size:11px;color:var(--text3)">'+(p.barcode||'—')+'</td>';
+      html+='<td>'+chipHtml(p.cat)+'</td>';
+      html+='<td style="font-weight:700;color:var(--green)">Rs.'+p.price+'</td>';
+      html+='<td><span style="font-weight:600;color:'+stockColor+'">'+p.stock+'</span></td>';
+      html+='<td><div style="display:flex;gap:5px;justify-content:flex-end">';
+      html+='<button class="btn btn-ghost btn-xs btn-ico" onclick="addByID('+pid+')" title="Add to bill"><i class="ti ti-shopping-cart-plus"></i></button>';
+      html+='<button class="btn btn-ghost btn-xs btn-ico" onclick="openEditProd('+pid+')" title="Edit"><i class="ti ti-edit"></i></button>';
+      html+='<button class="btn btn-red btn-xs btn-ico" onclick="openDelModal('+pid+')" title="Delete"><i class="ti ti-trash"></i></button>';
+      html+='</div></td></tr>';
+    }
+    tbody.innerHTML=html;
+  }
+  // refresh category filter
+  var cats={};
+  for(var i=0;i<PRODS.length;i++) cats[PRODS[i].cat]=1;
+  var sel=document.getElementById('pcat-filter');
+  var cur=sel.value;
+  var opts='<option value="">All categories</option>';
+  var catKeys=Object.keys(cats).sort();
+  for(var i=0;i<catKeys.length;i++) opts+='<option value="'+catKeys[i]+'"'+(catKeys[i]===cur?' selected':'')+'>'+catKeys[i]+'</option>';
+  sel.innerHTML=opts;
+}
+
+function updateProdStats(){
+  document.getElementById('ps-tot').textContent=PRODS.length;
+  var cats={};
+  for(var i=0;i<PRODS.length;i++) cats[PRODS[i].cat]=1;
+  document.getElementById('ps-cat').textContent=Object.keys(cats).length;
+  var avg=PRODS.length?Math.round(PRODS.reduce(function(s,p){return s+p.price;},0)/PRODS.length):0;
+  document.getElementById('ps-avg').textContent='Rs.'+avg;
+  document.getElementById('ps-low').textContent=PRODS.filter(function(p){return p.stock<10;}).length;
+}
+
+// ADD / EDIT MODAL
+function openAddProd(){
+  document.getElementById('prod-modal-title').textContent='Add Product';
+  document.getElementById('edit-id').value='';
+  document.getElementById('p-name').value='';
+  document.getElementById('p-barcode').value='';
+  document.getElementById('p-cat').value='grocery';
+  document.getElementById('p-price').value='';
+  document.getElementById('p-stock').value='';
+  document.getElementById('p-brand').value='';
+  document.getElementById('p-emoji').value='';
+  document.getElementById('prod-modal').classList.add('open');
+  setTimeout(function(){document.getElementById('p-name').focus();},80);
+}
+function openEditProd(id){
+  var p=null;
+  for(var i=0;i<PRODS.length;i++){if(PRODS[i].id===id){p=PRODS[i];break;}}
+  if(!p){toast('Product not found','error');return;}
+  document.getElementById('prod-modal-title').textContent='Edit Product';
+  document.getElementById('edit-id').value=id;
+  document.getElementById('p-name').value=p.name;
+  document.getElementById('p-barcode').value=p.barcode||'';
+  document.getElementById('p-cat').value=p.cat;
+  document.getElementById('p-price').value=p.price;
+  document.getElementById('p-stock').value=p.stock;
+  document.getElementById('p-brand').value=p.brand||'';
+  document.getElementById('p-emoji').value=p.emoji||'';
+  document.getElementById('prod-modal').classList.add('open');
+}
+function closeProdModal(){document.getElementById('prod-modal').classList.remove('open');}
+function saveProd(){
+  var name=document.getElementById('p-name').value.trim();
+  var priceVal=document.getElementById('p-price').value;
+  var price=parseFloat(priceVal);
+  if(!name){toast('Product name is required','error');return;}
+  if(!priceVal||isNaN(price)||price<=0){toast('Enter a valid price','error');return;}
+  var d={
+    name:name, price:price,
+    barcode:document.getElementById('p-barcode').value.trim(),
+    cat:document.getElementById('p-cat').value,
+    stock:parseInt(document.getElementById('p-stock').value)||0,
+    brand:document.getElementById('p-brand').value.trim(),
+    emoji:document.getElementById('p-emoji').value.trim()
+  };
+  var editId=document.getElementById('edit-id').value;
+  if(editId){
+    var eid=parseInt(editId);
+    for(var i=0;i<PRODS.length;i++){if(PRODS[i].id===eid){Object.assign(PRODS[i],d);break;}}
+    toast('Product updated','success');
+  } else {
+    d.id=NEXT_ID++;
+    PRODS.push(d);
+    toast('Product added','success');
+  }
+  saveProds();
+  closeProdModal();
+  renderProdTbl();
+  updateProdStats();
+}
+function openDelModal(id){
+  DEL_ID=id;
+  var p=null;
+  for(var i=0;i<PRODS.length;i++){if(PRODS[i].id===id){p=PRODS[i];break;}}
+  document.getElementById('del-name').textContent=p?p.name:'this product';
+  document.getElementById('del-modal').classList.add('open');
+}
+function closeDelModal(){document.getElementById('del-modal').classList.remove('open');DEL_ID=null;}
+function confirmDel(){
+  if(DEL_ID===null) return;
+  PRODS=PRODS.filter(function(p){return p.id!==DEL_ID;});
+  saveProds();
+  closeDelModal();
+  renderProdTbl();
+  updateProdStats();
+  toast('Product deleted','info');
+}
+
+// ============================================================
+// SUMMARY
+// ============================================================
+function renderSummary(){
+  var rev=0,items=0;
+  for(var i=0;i<HIST.length;i++){rev+=parseFloat(HIST[i].total);items+=HIST[i].units;}
+  document.getElementById('ds-rev').textContent='Rs.'+rev.toFixed(0);
+  document.getElementById('ds-bills').textContent=HIST.length;
+  document.getElementById('ds-items').textContent=items;
+  document.getElementById('ds-avg').textContent=HIST.length?'Rs.'+Math.round(rev/HIST.length):'Rs.0';
+  var empty=document.getElementById('hist-empty');
+  var tbl=document.getElementById('hist-tbl');
+  if(!HIST.length){empty.style.display='block';tbl.style.display='none';return;}
+  empty.style.display='none';tbl.style.display='table';
+  var html='';
+  for(var i=HIST.length-1;i>=0;i--){
+    var b=HIST[i];
+    html+='<tr><td style="font-weight:700;color:var(--green)">#'+b.id+'</td>';
+    html+='<td style="color:var(--text2)">'+b.time+'</td>';
+    html+='<td>'+b.prods+'</td><td>'+b.units+'</td>';
+    html+='<td>Rs.'+b.sub+'</td><td style="color:var(--text3)">Rs.'+b.gst+'</td>';
+    html+='<td style="text-align:right;font-weight:700;font-size:14px;color:var(--green)">Rs.'+b.total+'</td></tr>';
+  }
+  document.getElementById('htbody').innerHTML=html;
+}
+function clearHist(){HIST=[];saveHist();renderSummary();toast('History cleared','info');}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function loadSetUI(){
+  document.getElementById('s-shop').value=SET.shop||'';
+  document.getElementById('s-addr').value=SET.addr||'';
+  document.getElementById('s-phone').value=SET.phone||'';
+  document.getElementById('s-gstin').value=SET.gstin||'';
+  document.getElementById('s-owner').value=SET.owner||'';
+  var gt=document.getElementById('gst-tog');
+  gt.className='tog'+(SET.gst?' on':'');
+  document.getElementById('gst-rg').style.display=SET.gst?'block':'none';
+  var dt=document.getElementById('disc-tog');
+  dt.className='tog'+(SET.disc?' on':'');
+  document.getElementById('disc-rg').style.display=SET.disc?'block':'none';
+  document.getElementById('disc-val').value=SET.discRate||5;
+  document.querySelectorAll('.gst-opt').forEach(function(o){
+    o.className='gst-opt'+(parseInt(o.textContent)===SET.gstRate?' on':'');
+  });
+}
+function toggleGST(){
+  SET.gst=!SET.gst;
+  localStorage.setItem('qb3_set',JSON.stringify(SET));
+  loadSetUI();renderTotals();
+}
+function setGST(rate,btn){
+  SET.gstRate=rate;
+  localStorage.setItem('qb3_set',JSON.stringify(SET));
+  document.querySelectorAll('.gst-opt').forEach(function(o){o.className='gst-opt';});
+  btn.className='gst-opt on';
+  renderTotals();
+}
+function toggleDisc(){
+  SET.disc=!SET.disc;
+  document.getElementById('disc-rg').style.display=SET.disc?'block':'none';
+  localStorage.setItem('qb3_set',JSON.stringify(SET));
+  loadSetUI();renderTotals();
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg,type){
+  type=type||'info';
+  var icons={success:'ti-check',error:'ti-alert-circle',info:'ti-info-circle'};
+  var el=document.createElement('div');
+  el.className='toast '+type;
+  el.innerHTML='<i class="ti '+(icons[type]||'ti-info-circle')+'"></i><span>'+escHtml(msg)+'</span><button class="tc" onclick="this.parentNode.remove()"><i class="ti ti-x"></i></button>';
+  el.onclick=function(e){if(e.target.closest('.tc')) return; removeToast(el);};
+  document.getElementById('toast-stack').appendChild(el);
+  setTimeout(function(){removeToast(el);},3500);
+}
+function removeToast(el){
+  el.classList.add('removing');
+  setTimeout(function(){if(el.parentNode) el.parentNode.removeChild(el);},300);
+}
+
+// ============================================================
+// CLOSE MODALS ON BACKDROP CLICK
+// ============================================================
+['prod-modal','del-modal','rc-modal'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el) el.addEventListener('click',function(e){if(e.target===this) this.classList.remove('open');});
+});
+
+// Close search on outside click
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#msearch')&&!e.target.closest('#sr-box')){
+    var box=document.getElementById('sr-box');
+    if(box) box.style.display='none';
+  }
+});
+
+// ============================================================
+// INIT
+// ============================================================
+document.getElementById('tb-billno').textContent='Bill #'+BILL_NO;
+document.getElementById('sb-sname').textContent=SET.shop||'My Shop';
+document.getElementById('sb-owner').textContent=SET.owner||'Owner';
+document.getElementById('sb-av').textContent=(SET.owner||'O')[0].toUpperCase();
+renderCart();
+renderTotals();
+</script>
+</body>
+</html>
